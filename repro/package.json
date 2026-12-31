@@ -1,0 +1,1 @@
+{"name":"late-callback","version":"1.0.0","main":"index.js","types":"index.d.ts","author":{"name":"Example"},"license":"Apache-2.0","repository":{"type":"git","url":"https://github.com/aws/jsii.git"},"jsii":{"outdir":"dist","targets":{"python":{"distName":"late-callback","module":"late_callback"}}}}
