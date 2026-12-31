@@ -749,6 +749,42 @@ defineTest(
   },
 );
 
+defineTest('interruptible end resumes after late callbacks', async (sandbox) => {
+  const obj = sandbox.create({
+    fqn: 'jsii-calc.AsyncVirtualMethods',
+    overrides: [{ method: 'overrideMeToo' }, { method: 'overrideMe' }],
+  });
+  const req = {
+    ...sandbox.begin({ objref: obj, method: 'callMeDoublePromise' }),
+    interruptible: true,
+  };
+  expect(sandbox.callbacks().callbacks).toHaveLength(0);
+  for (const result of [666, 101]) {
+    // First a setImmediate, then a microtask queues an override during end.
+    expect((await sandbox.end(req)).pending).toBe(true);
+    const { callbacks } = sandbox.callbacks();
+    expect(callbacks).toHaveLength(1);
+    sandbox.complete({ cbid: callbacks[0].cbid, result });
+  }
+  expect((await sandbox.end(req)).result).toBe(775);
+});
+
+defineTest('interruptible end propagates a late rejection', async (sandbox) => {
+  const obj = sandbox.create({
+    fqn: 'jsii-calc.AsyncVirtualMethods',
+    overrides: [{ method: 'overrideMe' }],
+  });
+  const req = {
+    ...sandbox.begin({ objref: obj, method: 'callMeDoublePromise' }),
+    interruptible: true,
+  };
+  expect((await sandbox.end(req)).pending).toBe(true);
+  const [callback] = sandbox.callbacks().callbacks;
+  sandbox.complete({ cbid: callback.cbid, err: 'late failure' });
+  await expect(sandbox.end(req)).rejects.toThrow('late failure');
+  await expect(sandbox.end(req)).rejects.toThrow('Cannot find promise');
+});
+
 defineTest('async overrides: two overrides', async (sandbox) => {
   const obj = sandbox.create({
     fqn: 'jsii-calc.AsyncVirtualMethods',
